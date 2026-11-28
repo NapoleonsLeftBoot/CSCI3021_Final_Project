@@ -62,7 +62,7 @@ public class PuzzleDAO {
             }
         }
     }
-
+ 
     private Integer findId(String sql, String value) throws SQLException {
         try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, value);
@@ -74,5 +74,43 @@ public class PuzzleDAO {
                 }
             }
         }
+    }
+   
+    // Finds ID of the next holiday
+    public Integer findUpcomingThemeId() throws SQLException {
+        String sql = "SELECT id FROM themes "
+                + "WHERE holiday_date >= CURDATE() "
+                + "ORDER BY holiday_date ASC, id ASC LIMIT 1";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                return rs.getInt("id");
+            }
+        }
+
+        return null;
+    }
+    
+ // Finds the name using the ID
+    public String findThemeName(int themeId) throws SQLException {
+        String sql = "SELECT name FROM themes WHERE id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, themeId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getString("name");
+                }
+            }
+        }
+
+        return null;
     }
 }

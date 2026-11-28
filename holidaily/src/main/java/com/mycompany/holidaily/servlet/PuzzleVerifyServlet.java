@@ -15,6 +15,7 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import com.mycompany.holidaily.util.CacheList;
 import java.util.HashSet;
+import com.mycompany.holidaily.util.WordLadderUtil;
 
 
 @WebServlet(name = "PuzzleVerifyServlet", urlPatterns = {"/api/tools/PuzzleVerify"})
@@ -59,7 +60,7 @@ public class PuzzleVerifyServlet extends HttpServlet {
             }
 
             //check if ladder is possible
-            boolean ladder = isWordLadder(start, goal);
+            boolean ladder = WordLadderUtil.isWordLadder(start, goal);
             out.print("{\"success\":true,"
                     + "\"result\":" + ladder + "}");
 

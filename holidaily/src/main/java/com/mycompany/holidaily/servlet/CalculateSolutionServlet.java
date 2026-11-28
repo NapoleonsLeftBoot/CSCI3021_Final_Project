@@ -15,6 +15,7 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import com.mycompany.holidaily.util.CacheList;
 import java.util.HashSet;
+import com.mycompany.holidaily.util.WordLadderUtil;
 
 
 @WebServlet(name = "CalculateSolutionServlet", urlPatterns = {"/api/tools/CalculateSolution"})
@@ -59,7 +60,7 @@ public class CalculateSolutionServlet extends HttpServlet {
             }
 
             //check if length of word ladder
-            int length = getLadderLength(start, goal);
+            int length = WordLadderUtil.getLadderLength(start, goal);
             out.print("{\"success\":true,"
                     + "\"result\":" + length + "}");
 
