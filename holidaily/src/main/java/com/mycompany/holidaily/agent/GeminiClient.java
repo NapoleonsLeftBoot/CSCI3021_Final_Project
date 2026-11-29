@@ -6,12 +6,33 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 
 public class GeminiClient {
-
-    // Change GEMINI_MODEL in your environment if needed.
     private static final String DEFAULT_MODEL =
             "gemini-3.1-flash-lite";
 
-    public JsonObject requestTool(String goal) throws IOException {
+    private static final int MAX_RETRIES = 3;
+
+    // Creates the beginning of the conversation
+    public JsonArray startConversation(String goal) {
+        JsonArray contents = new JsonArray();
+
+        JsonObject part = new JsonObject();
+        part.addProperty("text", goal);
+
+        JsonArray parts = new JsonArray();
+        parts.add(part);
+
+        JsonObject content = new JsonObject();
+        content.addProperty("role", "user");
+        content.add("parts", parts);
+
+        contents.add(content);
+
+        return contents;
+    }
+
+    // Sends the conversation & tools to Gemini
+    public JsonObject requestNextAction(JsonArray contents)
+            throws IOException {
 
         String apiKey = System.getenv("GEMINI_API_KEY");
 
@@ -20,151 +41,193 @@ public class GeminiClient {
         }
 
         String model = System.getenv("GEMINI_MODEL");
+
         if (model == null || model.trim().isEmpty()) {
             model = DEFAULT_MODEL;
         }
 
-        // Build the request for Gemini.
         JsonObject request = new JsonObject();
 
-        JsonObject userPart = new JsonObject();
-        userPart.addProperty("text",
-                "You are the HoliDaily puzzle agent. "
-                + "Choose one tool to handle this request. "
+        // Instructions for the agent.
+        JsonObject instruction = new JsonObject();
+        JsonObject instructionPart = new JsonObject();
+
+        instructionPart.addProperty("text",
+                "You are the HoliDaily word ladder agent. "
+                + "Only help with HoliDaily puzzle requests. "
                 + "Only use words explicitly provided by the user. "
                 + "Do not invent missing words. "
-                + "User request: " + goal);
+                + "Use the available tools to complete the goal. "
+                + "For full puzzle validation, first check the "
+                + "dictionary, then check profanity, then verify "
+                + "the puzzle, and calculate the solution length. "
+                + "Request one tool at a time. "
+                + "Observe each result before choosing another tool. "
+                + "If a tool fails, stop and explain why. "
+                + "Do not repeat completed successful checks. "
+                + "When finished, return a short final explanation. "
+                + "Do not claim that a puzzle has been saved. "
+                + "Saving puzzles is not currently available."
+                + "For scoring requests, use calculateScore "
+                + "with the step counts provided by the user. "
+                + "Do not invent missing step counts. "
+                + "For holiday theme validation, use getUpcomingTheme "
+                + "to retrieve the actual upcoming holiday. "
+                + "Never invent or assume the holiday. "
+                + "Check whether both submitted words have a clear "
+                + "connection to that holiday. "
+                + "Explain how each word relates to the holiday. "
+                + "Both words must fit the theme for approval. "
+                + "Reject the puzzle if either word does not fit "
+                + "or if you are unsure about its relevance. "
+                + "Clearly state whether the theme check passed "
+                + "or failed. ");
 
-        JsonArray parts = new JsonArray();
-        parts.add(userPart);
+        JsonArray instructionParts = new JsonArray();
+        instructionParts.add(instructionPart);
 
-        JsonObject content = new JsonObject();
-        content.addProperty("role", "user");
-        content.add("parts", parts);
+        instruction.add("parts", instructionParts);
 
-        JsonArray contents = new JsonArray();
-        contents.add(content);
+        request.add("systemInstruction", instruction);
         request.add("contents", contents);
 
-        // Tell Gemini which tools are available.
+        // Available tools
         JsonArray declarations = new JsonArray();
 
         declarations.add(createTool(
                 "dictionaryCheck",
-                "Check whether two five-letter words "
-                + "exist in the HoliDaily dictionary. "
-                + "Use this for dictionary validation."));
+                "Check if both words exist in the dictionary."));
 
         declarations.add(createTool(
                 "profanityCheck",
-                "Check whether either submitted word "
-                + "appears in the blocked-words table. "
-                + "Use this for profanity validation."));
+                "Check if either word is blocked."));
 
+        declarations.add(createTool(
+                "puzzleVerify",
+                "Check if a word ladder is possible."));
+
+        declarations.add(createTool(
+                "calculateSolution",
+                "Calculate the shortest ladder length "
+                + "and minimum number of steps."));
+
+        declarations.add(createScoreTool());
+        declarations.add(createThemeTool());
+        
         JsonObject tools = new JsonObject();
         tools.add("functionDeclarations", declarations);
 
         JsonArray toolArray = new JsonArray();
         toolArray.add(tools);
+
         request.add("tools", toolArray);
-
-        // Require a function call for this milestone.
+        
+        // Auto allows Gemini to request another tool or return a response
         JsonObject functionCalling = new JsonObject();
-        functionCalling.addProperty("mode", "ANY");
-
-        JsonArray allowed = new JsonArray();
-        allowed.add("dictionaryCheck");
-        allowed.add("profanityCheck");
-        functionCalling.add("allowedFunctionNames", allowed);
+        functionCalling.addProperty("mode", "AUTO");
 
         JsonObject toolConfig = new JsonObject();
         toolConfig.add("functionCallingConfig", functionCalling);
+
         request.add("toolConfig", toolConfig);
 
         String endpoint =
                 "https://generativelanguage.googleapis.com/v1beta/"
                 + "models/" + model + ":generateContent";
 
-        HttpURLConnection conn = (HttpURLConnection)
-                new URL(endpoint).openConnection();
+        // Retry temporary API errors
+        for (int attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+            HttpURLConnection conn = (HttpURLConnection)
+                    new URL(endpoint).openConnection();
 
-        try {
-            conn.setRequestMethod("POST");
-            conn.setRequestProperty(
-                    "Content-Type", "application/json");
-            conn.setRequestProperty("x-goog-api-key", apiKey);
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(30000);
-            conn.setDoOutput(true);
+            try {
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty(
+                        "Content-Type", "application/json");
+                conn.setRequestProperty(
+                        "x-goog-api-key", apiKey);
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(30000);
+                conn.setDoOutput(true);
 
-            byte[] body = request.toString().getBytes(
-                    StandardCharsets.UTF_8);
+                byte[] body = request.toString().getBytes(
+                        StandardCharsets.UTF_8);
 
-            try (OutputStream os = conn.getOutputStream()) {
-                os.write(body);
-            }
-
-            int status = conn.getResponseCode();
-
-            if (status < 200 || status >= 300) {
-                // Do not include raw provider responses
-                // or API credentials in user-facing errors.
-                throw new IOException(
-                        "Gemini API returned HTTP " + status);
-            }
-
-            try (Reader reader = new InputStreamReader(
-                    conn.getInputStream(),
-                    StandardCharsets.UTF_8)) {
-
-                JsonObject response =
-                        JsonParser.parseReader(reader).getAsJsonObject();
-
-                JsonArray candidates =
-                        response.getAsJsonArray("candidates");
-
-                if (candidates == null || candidates.size() == 0) {
-                    throw new IOException("Gemini returned no candidates");
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(body);
                 }
 
-                JsonObject candidate =
-                        candidates.get(0).getAsJsonObject();
+                int status = conn.getResponseCode();
 
-                JsonObject responseContent =
-                        candidate.getAsJsonObject("content");
-
-                if (responseContent == null) {
-                    throw new IOException("Gemini returned no content");
-                }
-
-                JsonArray responseParts =
-                        responseContent.getAsJsonArray("parts");
-
-                if (responseParts == null) {
-                    throw new IOException("Gemini returned no parts");
-                }
-
-                // Find the function call requested by Gemini.
-                for (JsonElement element : responseParts) {
-                    JsonObject part = element.getAsJsonObject();
-
-                    if (part.has("functionCall")) {
-                        return part.getAsJsonObject("functionCall");
+                // Rate limit or temporary server error
+                if (status == 429 || status == 503) {
+                    if (attempt == MAX_RETRIES) {
+                        throw new IOException(
+                                "Gemini is temporarily unavailable");
                     }
+                    long waitTime = 2000L * (1L << attempt);
+                    System.out.println(
+                            "Gemini API returned " + status
+                            + ". Retrying in "
+                            + waitTime / 1000 + " seconds.");
+
+                    try {
+                        Thread.sleep(waitTime);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new IOException(
+                                "Gemini retry interrupted", e);
+                    }
+                    continue;
                 }
+                if (status < 200 || status >= 300) {
+                    throw new IOException(
+                            "Gemini API returned HTTP " + status);
+                }
+                try (Reader reader = new InputStreamReader(
+                        conn.getInputStream(),
+                        StandardCharsets.UTF_8)) {
 
-                throw new IOException(
-                        "Gemini did not request a tool");
+                    JsonObject response = JsonParser
+                            .parseReader(reader)
+                            .getAsJsonObject();
+
+                    JsonArray candidates =
+                            response.getAsJsonArray("candidates");
+
+                    if (candidates == null
+                            || candidates.size() == 0) {
+                        throw new IOException(
+                                "Gemini returned no candidates");
+                    }
+
+                    JsonObject candidate =
+                            candidates.get(0).getAsJsonObject();
+                    JsonObject content =
+                            candidate.getAsJsonObject("content");
+
+                    if (content == null
+                            || !content.has("parts")) {
+                        throw new IOException(
+                                "Gemini returned no content");
+                    }
+
+                    // Return the entire response so the information is kept
+                    return content;
+                }
+            } finally {
+                conn.disconnect();
             }
-        } finally {
-            conn.disconnect();
         }
-    }
 
+        throw new IOException("Gemini request failed");
+    }
+    
+    // Creates a tool definition 
     private JsonObject createTool(
             String name, String description) {
-
         JsonObject tool = new JsonObject();
+
         tool.addProperty("name", name);
         tool.addProperty("description", description);
 
@@ -185,12 +248,70 @@ public class GeminiClient {
 
         properties.add("start", start);
         properties.add("goal", goal);
+
         parameters.add("properties", properties);
 
         JsonArray required = new JsonArray();
+
         required.add("start");
         required.add("goal");
+
         parameters.add("required", required);
+
+        tool.add("parameters", parameters);
+
+        return tool;
+    }
+    
+    // Defines the scoring tool 
+    private JsonObject createScoreTool() {
+         JsonObject tool = new JsonObject();
+
+         tool.addProperty("name", "calculateScore");
+         tool.addProperty("description",
+                 "Calculate a player's score using "
+                 + "steps taken and minimum steps.");
+
+         JsonObject parameters = new JsonObject();
+         parameters.addProperty("type", "OBJECT");
+
+         JsonObject properties = new JsonObject();
+
+         JsonObject stepsTaken = new JsonObject();
+         stepsTaken.addProperty("type", "INTEGER");
+
+         JsonObject minimumSteps = new JsonObject();
+         minimumSteps.addProperty("type", "INTEGER");
+
+         properties.add("stepsTaken", stepsTaken);
+         properties.add("minimumSteps", minimumSteps);
+
+         parameters.add("properties", properties);
+
+         JsonArray required = new JsonArray();
+
+         required.add("stepsTaken");
+         required.add("minimumSteps");
+
+         parameters.add("required", required);
+
+         tool.add("parameters", parameters);
+
+         return tool;
+     }
+    
+ // Defines the upcoming holiday tool 
+    private JsonObject createThemeTool() {
+        JsonObject tool = new JsonObject();
+        tool.addProperty("name", "getUpcomingTheme");
+        tool.addProperty("description",
+                "Gets the next upcoming holiday theme "
+                + "from the database.");
+
+        JsonObject parameters = new JsonObject();
+
+        parameters.addProperty("type", "OBJECT");
+        parameters.add("properties", new JsonObject());
 
         tool.add("parameters", parameters);
 

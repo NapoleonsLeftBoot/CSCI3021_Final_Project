@@ -5,15 +5,26 @@ import com.mycompany.holidaily.dao.WordDAO;
 import com.mycompany.holidaily.util.WordLadderUtil;
 import java.sql.SQLException;
 import java.util.Locale;
+import com.mycompany.holidaily.dao.PuzzleDAO;
 
 public class AgentToolExecutor {
-
     private final WordDAO wordDAO = new WordDAO();
-
+    private final PuzzleDAO puzzleDAO = new PuzzleDAO();
+    
     public JsonObject execute(
             String toolName, JsonObject args)
             throws SQLException {
 
+    	// Gets the upcoming holiday from the database.
+    	if ("getUpcomingTheme".equals(toolName)) {
+    	    return getUpcomingTheme();
+    	}
+    	
+    	// The scoring tool uses numbers instead of words
+    	if ("calculateScore".equals(toolName)) {
+    	    return calculateScore(args);
+    	}
+    	
         // Only allow the tools that we implemented
         if (!"dictionaryCheck".equals(toolName)
                 && !"profanityCheck".equals(toolName)
@@ -67,7 +78,6 @@ public class AgentToolExecutor {
              break;
 
          case "profanityCheck":
-
              boolean startBlocked =
                      wordDAO.isBlockedWord(start);
 
@@ -83,7 +93,6 @@ public class AgentToolExecutor {
              break;
 
          case "puzzleVerify":
-
              boolean possible =
                      WordLadderUtil.isWordLadder(start, goal);
 
@@ -93,7 +102,6 @@ public class AgentToolExecutor {
              break;
 
          case "calculateSolution":
-
              int length =
                      WordLadderUtil.getLadderLength(start, goal);
 
@@ -113,11 +121,67 @@ public class AgentToolExecutor {
              break;
 
          default:
-
              throw new IllegalArgumentException(
                      "Unsupported tool");
      }
-
      return result;
  }
+ // Handles the scoring 
+    private JsonObject calculateScore(JsonObject args) {
+        if (args == null
+                || !args.has("stepsTaken")
+                || !args.has("minimumSteps")) {
+
+            throw new IllegalArgumentException(
+                    "Missing step counts");
+        }
+        int stepsTaken;
+        int minimumSteps;
+
+        try {
+            stepsTaken = args.get("stepsTaken")
+                    .getAsBigDecimal().intValueExact();
+            minimumSteps = args.get("minimumSteps")
+                    .getAsBigDecimal().intValueExact();
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException(
+            		"Step counts must be integers");
+        }
+        double score = WordLadderUtil.calculateScore(
+                stepsTaken, minimumSteps);
+        JsonObject result = new JsonObject();
+        result.addProperty("stepsTaken", stepsTaken);
+        result.addProperty("minimumSteps", minimumSteps);
+        result.addProperty("score", score);
+        result.addProperty("result", true);
+
+        return result;
+    }
+    
+ // Gets the next holiday for submissions
+    private JsonObject getUpcomingTheme() throws SQLException {
+        JsonObject result = new JsonObject();
+        Integer themeId = puzzleDAO.findUpcomingThemeId();
+
+        // Reject the request if no upcoming holiday exists
+        if (themeId == null) {
+            result.addProperty("result", false);
+            result.addProperty("error",
+                    "No upcoming holiday found");
+            return result;
+        }
+
+        String themeName = puzzleDAO.findThemeName(themeId);
+        if (themeName == null) {
+            result.addProperty("result", false);
+            result.addProperty("error",
+                    "Holiday theme not found");
+            return result;
+        }
+        result.addProperty("themeId", themeId);
+        result.addProperty("themeName", themeName);
+        result.addProperty("result", true);
+
+        return result;
+    }
 }

@@ -1,112 +1,113 @@
 package com.mycompany.holidaily.util;
 
+import com.mycompany.holidaily.dao.WordDAO;
+import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.Queue;
+import java.util.LinkedList;
+import java.util.Locale;
 
 public class WordLadderUtil {
-
-    // Checks if a word ladder is possible.
+    // Checks if a word ladder is possible
     public static boolean isWordLadder(String start, String end) {
         return getLadderLength(start, end) != -1;
     }
 
-    // Calculates the shortest word ladder using
-    // bidirectional breadth-first search.
+    // Calculates the shortest word ladder using BFS
     public static int getLadderLength(String start, String end) {
-
         if (start == null || end == null) {
             return -1;
         }
+        start = start.trim().toUpperCase(Locale.ROOT);
+        end = end.trim().toUpperCase(Locale.ROOT);
 
-        start = start.trim().toUpperCase();
-        end = end.trim().toUpperCase();
-
-        // Both words must contain exactly five letters.
-        if (!start.matches("[A-Z]{5}") ||
-                !end.matches("[A-Z]{5}")) {
+        // Validate the format of words
+        if (!start.matches("[A-Z]{5}")
+                || !end.matches("[A-Z]{5}")) {
             return -1;
         }
 
-        // Both words must exist in the dictionary.
-        if (!CacheList.contains(start) ||
-                !CacheList.contains(end)) {
-            return -1;
-        }
-
-        // A puzzle cannot have identical words.
         if (start.equals(end)) {
             return -1;
         }
 
-        Set<String> front = new HashSet<>();
-        Set<String> back = new HashSet<>();
+        // Make sure both words exist
+        if (!CacheList.contains(start)
+                || !CacheList.contains(end)) {
+
+            return -1;
+        }
+
+        // Retrieve blocked words once per search
+        Set<String> blockedWords;
+        try {
+            WordDAO wordDAO = new WordDAO();
+            blockedWords = wordDAO.getAllBlockedWords();
+
+        } catch (SQLException e) {
+            // Do not approve a puzzle if the blocked word list couldn't be gotten
+            throw new IllegalStateException(
+                    "Could not load blocked words", e);
+        }
+        // Neither endpoint can be a blocked word
+        if (blockedWords.contains(start)
+                || blockedWords.contains(end)) {
+            return -1;
+        }
+
+        Queue<String> queue = new LinkedList<>();
         Set<String> visited = new HashSet<>();
 
-        front.add(start);
-        back.add(end);
-
+        queue.add(start);
         visited.add(start);
-        visited.add(end);
 
         int length = 1;
 
-        while (!front.isEmpty() && !back.isEmpty()) {
-
-            // Search from the smaller side.
-            if (front.size() > back.size()) {
-                Set<String> temp = front;
-                front = back;
-                back = temp;
-            }
-
-            Set<String> nextFront = new HashSet<>();
-
-            for (String word : front) {
+        while (!queue.isEmpty()) {
+            // Number of words at BFS level
+            int levelSize = queue.size();
+            for (int k = 0; k < levelSize; k++) {
+                String word = queue.poll();
+                if (word.equals(end)) {
+                    return length;
+                }
 
                 char[] chars = word.toCharArray();
-
-                // Try changing each letter in the word.
+                
+                // Try one letter at a time
                 for (int i = 0; i < 5; i++) {
-
-                    char savedChar = chars[i];
-
-                    for (char j = 'A'; j <= 'Z'; j++) {
-
-                        if (j == savedChar) {
+                    char original = chars[i];
+                    for (char letter = 'A';
+                            letter <= 'Z'; letter++) {
+                        if (letter == original) {
                             continue;
                         }
+                        chars[i] = letter;
+                        String candidate =
+                                new String(chars);
 
-                        chars[i] = j;
-                        String candidate = new String(chars);
-
-                        // The two searches have met.
-                        if (back.contains(candidate)) {
-                            return length + 1;
-                        }
-
-                        // Add valid, unvisited words.
+                        // Only use valid words
                         if (CacheList.contains(candidate)
+                                && !blockedWords.contains(candidate)
                                 && !visited.contains(candidate)) {
 
                             visited.add(candidate);
-                            nextFront.add(candidate);
+                            queue.add(candidate);
                         }
                     }
-
-                    chars[i] = savedChar;
+                    chars[i] = original;
                 }
             }
-
-            front = nextFront;
             length++;
         }
-
-        // No possible word ladder was found.
+        // No solution was found
         return -1;
     }
 
-    // Number of letter changes instead of total words.
-    public static int getMinimumSteps(String start, String end) {
+    // Returns the number of letter changes required.
+    public static int getMinimumSteps(
+            String start, String end) {
 
         int length = getLadderLength(start, end);
 
@@ -116,4 +117,23 @@ public class WordLadderUtil {
 
         return length - 1;
     }
+    
+ // Calculates a score based on how efficiently the player completed the puzzle
+ public static double calculateScore(
+         int stepsTaken, int minimumSteps) {
+
+     // Get rid of invalid step counts
+     if (minimumSteps <= 0
+             || stepsTaken < minimumSteps) {
+
+         throw new IllegalArgumentException(
+                 "Invalid number of steps");
+     }
+
+     double score =
+             ((double) minimumSteps / stepsTaken) * 100;
+
+     // Round the score 
+     return Math.round(score * 100.0) / 100.0;
+ }
 }

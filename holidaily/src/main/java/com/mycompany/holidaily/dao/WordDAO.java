@@ -9,6 +9,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.Locale;
 
 public class WordDAO {
 
@@ -65,5 +68,25 @@ public class WordDAO {
     }
 
     return words;
+}
+ // Gets all blocked words from the database
+    public Set<String> getAllBlockedWords() throws SQLException {
+        Set<String> blockedWords = new HashSet<>();
+
+        String sql = "SELECT word FROM blocked_words";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                String word = rs.getString("word"); {
+                if (word != null) {
+                    blockedWords.add(
+                            word.trim().toUpperCase(Locale.ROOT));
+                }
+            }
+        }
+        return blockedWords;
+    }
 }
 }
