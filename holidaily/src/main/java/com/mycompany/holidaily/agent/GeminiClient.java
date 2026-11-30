@@ -5,13 +5,14 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 
-public class GeminiClient {
+public class GeminiClient implements AgentClient {
     private static final String DEFAULT_MODEL =
             "gemini-3.1-flash-lite";
 
     private static final int MAX_RETRIES = 3;
 
     // Creates the beginning of the conversation
+    @Override
     public JsonArray startConversation(String goal) {
         JsonArray contents = new JsonArray();
 
@@ -31,6 +32,7 @@ public class GeminiClient {
     }
 
     // Sends the conversation & tools to Gemini
+    @Override
     public JsonObject requestNextAction(JsonArray contents)
             throws IOException {
 

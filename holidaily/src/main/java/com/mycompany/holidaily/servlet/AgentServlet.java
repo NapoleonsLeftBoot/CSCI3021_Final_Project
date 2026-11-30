@@ -4,6 +4,7 @@ import com.google.gson.*;
 import com.mycompany.holidaily.agent.AgentToolExecutor;
 import com.mycompany.holidaily.agent.GeminiClient;
 import com.mycompany.holidaily.dao.AgentLogDAO;
+import com.mycompany.holidaily.agent.AgentClient;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -19,7 +20,7 @@ import javax.servlet.http.HttpSession;
         urlPatterns = {"/api/agent"})
 public class AgentServlet extends HttpServlet {
 
-    private final GeminiClient gemini = new GeminiClient();
+    private final AgentClient agentClient = new GeminiClient();
 
     private final AgentToolExecutor executor =
             new AgentToolExecutor();
@@ -165,10 +166,26 @@ public class AgentServlet extends HttpServlet {
                     + ". Complete every required validation "
                     + "before saving the puzzle.";
         }
+        
+     // State-changing requests must use JSON.
+        if (allowSave) {
+
+            String contentType = request.getContentType();
+
+            if (contentType == null
+                    || !contentType.toLowerCase(Locale.ROOT)
+                            .startsWith("application/json")) {
+
+                sendError(response, 415,
+                        "Puzzle submissions require JSON");
+
+                return;
+            }
+        }
 
         // Step 3: Start the conversation
         JsonArray conversation =
-                gemini.startConversation(goal);
+                agentClient.startConversation(goal);
 
         JsonArray toolHistory = new JsonArray();
 
@@ -188,7 +205,7 @@ public class AgentServlet extends HttpServlet {
 
                 // Plan: Ask Gemini what to do next
                 JsonObject modelContent =
-                        gemini.requestNextAction(conversation);
+                        agentClient.requestNextAction(conversation);
 
                 // Preserve Gemini's complete response
                 conversation.add(modelContent);
