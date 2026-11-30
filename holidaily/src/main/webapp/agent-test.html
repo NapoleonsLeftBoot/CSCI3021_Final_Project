@@ -1,72 +1,161 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <title>HoliDaily Agent Test</title>
+    <title>HoliDaily AI Agent Test</title>
 </head>
+
 <body>
 
     <h1>HoliDaily AI Agent Test</h1>
 
-    <p>
-        Enter a goal for Gemini. The agent will use the available tool
-        complete the request
-    </p>
+    <h2>General Agent Request</h2>
+
+    <p>Enter a goal for the HoliDaily agent.</p>
 
     <form id="agentForm">
+
         <label for="goal">User goal:</label>
 
-        <input
-            type="text"
-            id="goal"
-            size="65"
-            value="Check if GHOST and WITCH are valid dictionary words."
-            required
-        >
+        <input type="text"
+               id="goal"
+               size="80"
+               maxlength="500"
+               required>
 
         <button type="submit">Run Agent</button>
+
+    </form>
+
+    <hr>
+
+    <h2>Submit a Puzzle</h2>
+
+    <p>
+        The agent will validate the puzzle before
+        saving it to the database.
+    </p>
+
+    <form id="puzzleForm">
+
+        <label for="start">Starting word:</label>
+
+        <input type="text"
+               id="start"
+               minlength="5"
+               maxlength="5"
+               pattern="[A-Za-z]{5}"
+               required>
+
+        <label for="end">Ending word:</label>
+
+        <input type="text"
+               id="end"
+               minlength="5"
+               maxlength="5"
+               pattern="[A-Za-z]{5}"
+               required>
+
+        <button type="submit">
+            Validate and Save Puzzle
+        </button>
+
     </form>
 
     <h2>Agent Result</h2>
-    <pre id="output">No result yet.</pre>
+
+    <pre id="result"></pre>
 
     <script>
+
+        const result = document.getElementById("result");
+
+        let running = false;
+
+        // Sends a request to the agent servlet.
+        async function runAgent(data) {
+
+            if (running) {
+                return;
+            }
+
+            running = true;
+
+            result.textContent = "Agent is working...";
+
+            try {
+
+                const response = await fetch("api/agent", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    credentials: "same-origin",
+
+                    body: JSON.stringify(data)
+                });
+
+                const output = await response.json();
+
+                result.textContent =
+                    JSON.stringify(output, null, 4);
+
+            } catch (error) {
+
+                result.textContent =
+                    "Request failed: " + error.message;
+
+            } finally {
+
+                running = false;
+            }
+        }
+
+        // General requests cannot save puzzles.
         document.getElementById("agentForm")
-            .addEventListener("submit", async function(event) {
+            .addEventListener("submit", function(event) {
 
                 event.preventDefault();
 
-                const goal =
-                    document.getElementById("goal").value;
-
-                const output =
-                    document.getElementById("output");
-
-                output.textContent = "Running agent...";
-
-                try {
-                    const response = await fetch("api/agent", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        credentials: "same-origin",
-                        body: JSON.stringify({
-                            goal: goal
-                        })
-                    });
-
-                    const data = await response.json();
-
-                    output.textContent =
-                        JSON.stringify(data, null, 2);
-
-                } catch (error) {
-                    output.textContent =
-                        "Request failed: " + error.message;
-                }
+                runAgent({
+                    goal: document.getElementById("goal").value,
+                    submitPuzzle: false
+                });
             });
+
+        // Explicitly authorizes a puzzle submission.
+        document.getElementById("puzzleForm")
+            .addEventListener("submit", function(event) {
+
+                event.preventDefault();
+
+                const start = document.getElementById("start")
+                    .value.trim().toUpperCase();
+
+                const end = document.getElementById("end")
+                    .value.trim().toUpperCase();
+
+                if (!confirm(
+                        "Validate and save " + start
+                        + " to " + end + "?")) {
+
+                    return;
+                }
+
+                runAgent({
+                    goal: "Validate and submit a puzzle.",
+                    submitPuzzle: true,
+                    start: start,
+                    end: end
+                });
+            });
+
     </script>
 
 </body>
+
 </html>

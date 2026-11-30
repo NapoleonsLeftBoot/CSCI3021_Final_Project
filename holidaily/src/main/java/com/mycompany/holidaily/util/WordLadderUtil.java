@@ -136,4 +136,13 @@ public class WordLadderUtil {
      // Round the score 
      return Math.round(score * 100.0) / 100.0;
  }
+ 
+ //Calculates puzzle difficulty based on the shortest solution.
+public static int calculateDifficulty(int minimumSteps) {
+  if (minimumSteps <= 0) {
+      throw new IllegalArgumentException(
+              "Minimum steps must be positive");
+  }
+  return Math.min(100, minimumSteps * 10);
+}
 }
