@@ -224,6 +224,7 @@ public class GeminiClient implements AgentClient {
                     }
 
                     // Return the entire response so the information is kept
+                    contents.add(content);
                     return content;
                 }
             } finally {
@@ -234,4 +235,117 @@ public class GeminiClient implements AgentClient {
         throw new IOException("Gemini request failed");
     }
 
+ // Converts Gemini tool calls into a shared format
+    @Override
+    public JsonArray getToolCalls(JsonObject modelResponse) {
+
+        JsonArray calls = new JsonArray();
+
+        JsonArray parts =
+                modelResponse.getAsJsonArray("parts");
+
+        for (JsonElement element : parts) {
+
+            JsonObject part = element.getAsJsonObject();
+
+            if (part.has("functionCall")) {
+
+                JsonObject function =
+                        part.getAsJsonObject("functionCall");
+
+                JsonObject call = new JsonObject();
+
+                call.addProperty(
+                        "name",
+                        function.get("name").getAsString());
+
+                JsonObject args =
+                        function.has("args")
+                        && function.get("args").isJsonObject()
+                        ? function.getAsJsonObject("args")
+                        : new JsonObject();
+
+                call.add("arguments", args);
+
+                if (function.has("id")) {
+                    call.add("id", function.get("id"));
+                }
+
+                calls.add(call);
+            }
+        }
+
+        return calls;
+    }
+
+    // Retrieves the final text response from Gemini
+    @Override
+    public String getMessage(JsonObject modelResponse) {
+
+        StringBuilder message = new StringBuilder();
+
+        JsonArray parts =
+                modelResponse.getAsJsonArray("parts");
+
+        for (JsonElement element : parts) {
+
+            JsonObject part = element.getAsJsonObject();
+
+            if (part.has("text")) {
+
+                // Ignore internal thought information.
+                if (!part.has("thought")
+                        || !part.get("thought").getAsBoolean()) {
+
+                    message.append(
+                            part.get("text").getAsString());
+                }
+            }
+        }
+
+        return message.toString();
+    }
+
+    // Converts shared observations into Gemini's format
+    @Override
+    public void addObservations(
+            JsonArray conversation,
+            JsonArray observations) {
+
+        JsonArray parts = new JsonArray();
+
+        for (JsonElement element : observations) {
+
+            JsonObject observation =
+                    element.getAsJsonObject();
+
+            JsonObject functionResponse =
+                    new JsonObject();
+
+            functionResponse.add(
+                    "name", observation.get("name"));
+
+            functionResponse.add(
+                    "response", observation.get("result"));
+
+            if (observation.has("id")) {
+
+                functionResponse.add(
+                        "id", observation.get("id"));
+            }
+
+            JsonObject part = new JsonObject();
+
+            part.add("functionResponse", functionResponse);
+
+            parts.add(part);
+        }
+
+        JsonObject content = new JsonObject();
+
+        content.addProperty("role", "user");
+        content.add("parts", parts);
+
+        conversation.add(content);
+    }
 }

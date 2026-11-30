@@ -207,25 +207,17 @@ public class AgentServlet extends HttpServlet {
                 JsonObject modelContent =
                         agentClient.requestNextAction(conversation);
 
-                // Preserve Gemini's complete response
-                conversation.add(modelContent);
+             // Retrieve tool calls using the shared client interface.
+                JsonArray calls =
+                        agentClient.getToolCalls(modelContent);
 
-                JsonArray parts =
-                        modelContent.getAsJsonArray("parts");
+                JsonArray observations = new JsonArray();
 
-                JsonArray observationParts = new JsonArray();
+                boolean requestedTool = calls.size() > 0;
 
-                boolean requestedTool = false;
+                for (JsonElement element : calls) {
 
-                StringBuilder message = new StringBuilder();
-
-                for (JsonElement element : parts) {
-
-                    JsonObject part = element.getAsJsonObject();
-
-                    if (part.has("functionCall")) {
-
-                        requestedTool = true;
+                    JsonObject call = element.getAsJsonObject();
 
                         // Prevent too many tool calls
                         if (toolCount >= MAX_TOOL_CALLS) {
@@ -237,17 +229,11 @@ public class AgentServlet extends HttpServlet {
                             break;
                         }
 
-                        JsonObject call =
-                                part.getAsJsonObject("functionCall");
-
                         String toolName =
                                 call.get("name").getAsString();
 
                         JsonObject args =
-                                call.has("args")
-                                && call.get("args").isJsonObject()
-                                ? call.getAsJsonObject("args")
-                                : new JsonObject();
+                                call.getAsJsonObject("arguments");
 
                         JsonObject observation;
 
@@ -343,33 +329,21 @@ public class AgentServlet extends HttpServlet {
 
                         toolHistory.add(historyEntry);
 
-                        // Observe: Prepare the tool result
-                        // to send back to Gemini
-                        JsonObject functionResponse =
-                                new JsonObject();
+                     // Ready the observation in a shared format
+                        
+                        JsonObject toolObservation = new JsonObject();
 
-                        functionResponse.addProperty(
-                                "name", toolName);
+                        toolObservation.addProperty("name", toolName);
 
-                        functionResponse.add(
-                                "response", observation);
+                        toolObservation.add("result", observation);
 
-                        // Preserve the call ID if Gemini gave one
                         if (call.has("id")) {
 
-                            functionResponse.add(
-                                    "id", call.get("id"));
+                            toolObservation.add("id", call.get("id"));
                         }
 
-                        JsonObject observationPart =
-                                new JsonObject();
-
-                        observationPart.add(
-                                "functionResponse",
-                                functionResponse);
-
-                        observationParts.add(observationPart);
-
+                        observations.add(toolObservation);
+                        
                         System.out.println(
                                 "Agent step " + toolCount
                                 + ": " + toolName
@@ -399,45 +373,23 @@ public class AgentServlet extends HttpServlet {
 
                             break;
                         }
-
-                    } else if (part.has("text")) {
-
-                        // Do not include thought bits
-                        if (!part.has("thought")
-                                || !part.get("thought")
-                                        .getAsBoolean()) {
-
-                            message.append(
-                                    part.get("text").getAsString());
-                        }
-                    }
                 }
-
                 if (finished) {
-
                     break;
                 }
 
                 if (requestedTool) {
 
-                    // Send observations back to Gemini
-                    // during the next loop
-                    JsonObject observationContent =
-                            new JsonObject();
-
-                    observationContent.addProperty(
-                            "role", "user");
-
-                    observationContent.add(
-                            "parts", observationParts);
-
-                    conversation.add(observationContent);
+                    // Let the provider format the observations.
+                    agentClient.addObservations(
+                            conversation, observations);
 
                 } else {
 
-                    // Gemini has finished with tools
-                    finalMessage = message.toString();
-
+                    // Retrieve the final response.
+                    finalMessage =
+                            agentClient.getMessage(modelContent);
+                    
                     success = toolCount > 0
                             && !finalMessage.trim().isEmpty();
 
@@ -454,7 +406,6 @@ public class AgentServlet extends HttpServlet {
                     finished = true;
                 }
             }
-
         } catch (SQLException e) {
 
             log("Agent logging failed", e);
