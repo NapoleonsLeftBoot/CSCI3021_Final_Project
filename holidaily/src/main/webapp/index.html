@@ -4,18 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HoliDaily | Daily Word Puzzle</title>
-    <link rel="stylesheet" href="style.css?v=2">
-    <script src="agent-api.js?v=2" defer></script>
-    <script src="puzzle.js?v=3" defer></script>
-    
-    <script>
-    if (window.location.pathname.endsWith("/")) {
-        window.location.replace(
-            "index.html" + window.location.search
-            + window.location.hash
-        );
-    }
-	</script>
+    <link rel="stylesheet" href="style.css">
+    <script src="puzzle.js" defer></script>
 </head>
 <body>
 
@@ -29,6 +19,7 @@
     </header>
 
     <main class="puzzle-page">
+
         <section class="puzzle-intro">
             <p class="eyebrow">A new challenge every day</p>
             <h1>Today's Word Ladder</h1>
@@ -37,19 +28,23 @@
 
         <section class="puzzle-layout" id="puzzle">
 
+            <!-- Holiday Calender Card -->
             <aside class="holiday-card">
                 <div class="calendar-icon">
                     <div class="calendar-top"></div>
-                    <div class="calendar-date">05</div>
-                    <div class="calendar-month">NOV</div>
+                    <div class="calendar-date" id="calendar-date">--</div>
+                    <div class="calendar-month" id="calendar-month">---</div>
                 </div>
 
                 <p class="holiday-label">Today's Holiday</p>
-                <h2>ITSADAY</h2>
-                <p class="holiday-date">November 5, 2026</p>
+
+                <h2 id="holiday-names">Loading holiday...</h2>
+
+                <p class="holiday-date" id="holiday-date">Loading date...</p>
             </aside>
 
             <section class="puzzle-section">
+
                 <div class="section-heading">
                     <div>
                         <h2>Daily Challenge</h2>
@@ -58,6 +53,7 @@
                 </div>
 
                 <div class="puzzle-card">
+
                     <div class="puzzle-directions">
                         <h3>How it works</h3>
                         <p>
@@ -68,6 +64,7 @@
                     </div>
 
                     <div class="word-ladder">
+
                         <div class="word-row fixed-row" aria-label="Starting word: CROWN">
                             <div class="letter-box start-letter">C</div>
                             <div class="letter-box start-letter">R</div>
@@ -77,11 +74,13 @@
                         </div>
 
                         <form id="ladder-form" autocomplete="off">
+
                             <div id="answer-rows"></div>
 
                             <button type="submit" id="submit-word" class="button primary-button">
                                 Submit Word
                             </button>
+
                         </form>
 
                         <div class="word-row fixed-row" aria-label="Destination word: DROPS">
@@ -91,6 +90,7 @@
                             <div class="letter-box goal-letter">P</div>
                             <div class="letter-box goal-letter">S</div>
                         </div>
+
                     </div>
 
                     <p id="game-message" class="game-message" aria-live="polite">
@@ -105,115 +105,61 @@
                     <button type="button" id="reset-game" class="reset-button">
                         Reset Puzzle
                     </button>
+
                     <button type="button" id="add-puzzle" class="button primary-button">
                         Add Puzzle
                     </button>
 
-                    <!-- Add Puzzle Form ** -->
-					<div id="add-puzzle-container"
-     					class="add-puzzle-container" hidden>
-						<form id="add-puzzle-form">
-						
-						<h3>Create a New Puzzle</h3>
-						<p>
-				            Submit a word ladder for the upcoming holiday.
-				            Our AI agent will validate your puzzle before
-				            adding it to HoliDaily.
-        				</p>
-        				
-				        <div class="agent-theme">
-				            <strong>Upcoming Holiday:</strong>
-				            <span id="puzzle-theme">Loading...</span>
-				        </div>
-				
-				        <label for="puzzle-start">Start Word</label>
-				        <input type="text"
-				               id="puzzle-start"
-				               name="start"
-				               placeholder="First word"
-				               minlength="5"
-				               maxlength="5"
-				               pattern="[A-Za-z]{5}"
-				               autocomplete="off"
-				               required>
-				
-				        <label for="puzzle-goal">Goal Word</label>
-				        <input type="text"
-				               id="puzzle-goal"
-				               name="goal"
-				               placeholder="Last word"
-				               minlength="5"
-				               maxlength="5"
-				               pattern="[A-Za-z]{5}"
-				               autocomplete="off"
-				               required>
-				
-				        <p class="agent-description">
-				            Both words must be related to the upcoming holiday.
-				            The agent will automatically determine the shortest
-				            solution and puzzle difficulty.
-				        </p>
+                    <!-- Add Puzzle Form -->
+                    <div id="add-puzzle-container" class="add-puzzle-container" hidden>
 
-				        <button type="submit"
-				                id="submit-puzzle"
-				                class="button primary-button">
-				            Validate and Save Puzzle
-				        </button>
-				
-				        <button type="button"
-				                id="cancel-puzzle"
-				                class="reset-button">
-				            Cancel
-				        </button>
+                        <form id="add-puzzle-form">
 
-				        <!-- Loading indicator -->
-				        <div id="agent-loading" hidden>
-				            <div class="agent-spinner"></div>
-				            <p>AI agent is validating your puzzle...</p>
-				        </div>
-				
-				        <!-- Validation results -->
-				        <div id="agent-results" hidden>
-				            <h4>Validation Results</h4>
-				            <ul id="agent-checks"></ul>
-				        </div>
-				
-				        <!-- Saved puzzle information -->
-				        <div id="puzzle-details" hidden>
-				            <h4>Puzzle Information</h4>
-				            <p>
-				                Difficulty:
-				                <strong id="puzzle-difficulty"></strong>
-				            </p>
-				            <p>
-				                Minimum Steps:
-				                <strong id="puzzle-minimum-steps"></strong>
-				            </p>
-				            <p>
-				                Ladder Length:
-				                <strong id="puzzle-ladder-length"></strong>
-				            </p>
-				        </div>
-				
-				        <p id="add-puzzle-message"
-				           aria-live="polite"></p>
-				
-				    </form>
-				
-				</div>
+                            <h3>Create a New Puzzle</h3>
+
+                            <label for="puzzle-start">Start Word</label>
+                            <input type="text" id="puzzle-start" name="start"
+                                   value="GHOST" maxlength="5" required>
+
+                            <label for="puzzle-goal">Goal Word</label>
+                            <input type="text" id="puzzle-goal" name="goal"
+                                   value="CANDY" maxlength="5" required>
+
+                            <label for="puzzle-theme">Theme</label>
+                            <input type="text" id="puzzle-theme" name="theme"
+                                   value="Halloween" required>
+
+                            <label for="puzzle-steps">Number of Steps</label>
+                            <input type="number" id="puzzle-steps" name="steps"
+                                   value="5" min="1" required>
+
+                            <button type="submit" class="button primary-button">
+                                Submit Puzzle
+                            </button>
+
+                            <button type="button" id="cancel-puzzle" class="reset-button">
+                                Cancel
+                            </button>
+
+                            <p id="add-puzzle-message" aria-live="polite"></p>
+
+                        </form>
+
+                    </div>
+
                 </div>
+
             </section>
 
-            <!-- This empty space keeps the puzzle card centered on the page. -->
             <div class="layout-space"></div>
 
         </section>
+
     </main>
 
     <footer class="footer">
         <a href="index.html" class="footer-logo">HoliDaily</a>
         <p>One holiday. One puzzle. A new challenge every day.</p>
-        <p class="copyright">&copy; 2026 HoliDaily. All rights reserved.</p>
     </footer>
 
 </body>
