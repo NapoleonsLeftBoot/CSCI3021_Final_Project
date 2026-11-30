@@ -69,6 +69,11 @@ public class AgentToolExecutor {
         result.addProperty("start", start);
         result.addProperty("goal", goal);
         
+        // A word ladder requires two different words
+        if (start.equals(goal)) {
+            throw new IllegalArgumentException(
+                    "Start and goal must be different words");
+        }
         
 		switch (toolName) {
         case "dictionaryCheck":
