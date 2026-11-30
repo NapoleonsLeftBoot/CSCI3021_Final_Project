@@ -167,7 +167,7 @@ public class AgentServlet extends HttpServlet {
                     + "before saving the puzzle.";
         }
         
-     // State-changing requests must use JSON.
+     // State-changing requests must use JSON
         if (allowSave) {
 
             String contentType = request.getContentType();
