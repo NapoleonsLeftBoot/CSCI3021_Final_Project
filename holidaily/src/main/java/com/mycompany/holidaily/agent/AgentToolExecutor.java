@@ -447,7 +447,8 @@ public class AgentToolExecutor {
         }
 
         // Difficulty is based on the minimum steps
-        int difficultyScore = minimumSteps;
+        int difficultyScore =
+        		WordLadderUtil.calculateDifficulty(minimumSteps);
         Puzzle puzzle = new Puzzle(
                 startId,
                 goalId,
