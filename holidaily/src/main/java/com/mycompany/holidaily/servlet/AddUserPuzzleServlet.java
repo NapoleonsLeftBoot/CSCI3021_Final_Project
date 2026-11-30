@@ -12,7 +12,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
-@WebServlet(name = "AddUserPuzzleServlet", urlPatterns = {"/api/tools/addpuzzle"})
+//@WebServlet(name = "AddUserPuzzleServlet", urlPatterns = {"/api/tools/addpuzzle"})
 public class AddUserPuzzleServlet extends HttpServlet {
 
     // This tool changes data, so it only accepts POST.
