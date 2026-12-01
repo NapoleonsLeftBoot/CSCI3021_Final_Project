@@ -1,15 +1,268 @@
 <!DOCTYPE html>
-<html><body>
-        <h2>Register</h2>
-        <form method="post" action="api/register">
-            <input name="username" placeholder="username">
-            <input name="password" type="password" placeholder="password (8+ chars)">
-            <button type="submit">Register</button>
-        </form>
-        <h2>Log in</h2>
-        <form method="post" action="api/login">
-            <input name="username" placeholder="username">
-            <input name="password" type="password" placeholder="password">
-            <button type="submit">Log in</button>
-        </form>
-    </body></html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>HoliDaily | Login</title>
+
+    <link rel="stylesheet" href="style.css">
+    <script src="login.js" defer></script>
+</head>
+
+<body class="login-page">
+
+    <!-- Navigation Bar -->
+    <header class="navbar">
+
+        <a href="index.html" class="logo">HoliDaily</a>
+
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="login.html" class="active">Login</a>
+        </nav>
+
+    </header>
+
+    <main class="puzzle-page">
+
+        <!-- Page Introduction -->
+        <section class="puzzle-intro">
+
+            <p class="eyebrow">A new challenge every day</p>
+
+            <h1>Welcome to HoliDaily</h1>
+
+            <p>
+                Log in or create an account to join the daily challenge.
+            </p>
+
+        </section>
+
+        <!-- Authentication Section -->
+        <section class="auth-layout">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Your Account</h2>
+                    <p class="section-subtitle">
+                        Log in or register to get started.
+                    </p>
+                </div>
+            </div>
+
+            <div class="puzzle-card">
+
+                <!-- Login and Registration Tabs -->
+                <div class="auth-tabs">
+
+                    <button type="button"
+                            id="login-tab"
+                            class="auth-tab active">
+                        Login
+                    </button>
+
+                    <button type="button"
+                            id="register-tab"
+                            class="auth-tab">
+                        Register
+                    </button>
+
+                </div>
+
+                <!-- Login Form -->
+                <form id="login-form"
+                      class="auth-form"
+                      method="post"
+                      action="api/login">
+
+                    <div class="puzzle-directions">
+
+                        <h3>Welcome Back!</h3>
+
+                        <p>
+                            Enter your username and password to continue.
+                        </p>
+
+                    </div>
+
+                    <div class="auth-field">
+
+                        <label for="login-username">
+                            Username
+                        </label>
+
+                        <input type="text"
+                               id="login-username"
+                               name="username"
+                               placeholder="Enter your username"
+                               autocomplete="username"
+                               pattern="[A-Za-z0-9_]{3,50}"
+                               required>
+
+                    </div>
+
+                    <div class="auth-field">
+
+                        <label for="login-password">
+                            Password
+                        </label>
+
+                        <input type="password"
+                               id="login-password"
+                               name="password"
+                               placeholder="Enter your password"
+                               autocomplete="current-password"
+                               required>
+
+                    </div>
+
+                    <button type="submit"
+                            class="button primary-button">
+                        Login
+                    </button>
+
+                    <div class="auth-switch">
+
+                        <span>Don't have an account?</span>
+
+                        <button type="button"
+                                id="show-register"
+                                class="reset-button">
+                            Create an Account
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <!-- Registration Form -->
+                <form id="register-form"
+                      class="auth-form"
+                      method="post"
+                      action="api/register"
+                      hidden>
+
+                    <div class="puzzle-directions">
+
+                        <h3>Create an Account</h3>
+
+                        <p>
+                            Join the HoliDaily community and take on
+                            a new challenge every day.
+                        </p>
+
+                    </div>
+
+                    <div class="auth-field">
+
+                        <label for="register-username">
+                            Username
+                        </label>
+
+                        <input type="text"
+                               id="register-username"
+                               name="username"
+                               placeholder="Choose a username"
+                               autocomplete="username"
+                               pattern="[A-Za-z0-9_]{3,50}"
+                               minlength="3"
+                               maxlength="50"
+                               required>
+
+                        <small>
+                            3–50 letters, numbers, or underscores.
+                        </small>
+
+                    </div>
+
+                    <div class="auth-field">
+
+                        <label for="register-password">
+                            Password
+                        </label>
+
+                        <input type="password"
+                               id="register-password"
+                               name="password"
+                               placeholder="Choose a password"
+                               autocomplete="new-password"
+                               minlength="8"
+                               maxlength="72"
+                               required>
+
+                        <small>
+                            Your password must contain at least
+                            8 characters.
+                        </small>
+
+                    </div>
+
+                    <div class="auth-field">
+
+                        <label for="confirm-password">
+                            Confirm Password
+                        </label>
+
+                        <input type="password"
+                               id="confirm-password"
+                               placeholder="Confirm your password"
+                               autocomplete="new-password"
+                               required>
+
+                    </div>
+
+                    <button type="submit"
+                            class="button primary-button">
+                        Create Account
+                    </button>
+
+                    <div class="auth-switch">
+
+                        <span>Already have an account?</span>
+
+                        <button type="button"
+                                id="show-login"
+                                class="reset-button">
+                            Login
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <!-- Authentication Feedback -->
+                <p id="auth-message"
+                   class="auth-message"
+                   role="status"
+                   aria-live="polite">
+                </p>
+
+                <!-- Card Footer -->
+                <div class="puzzle-footer auth-footer">
+
+                    <a href="index.html">
+                        &larr; Return to Daily Puzzle
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Website Footer -->
+    <footer class="footer">
+
+        <a href="index.html" class="footer-logo">HoliDaily</a>
+
+        <p>One holiday. One puzzle. A new challenge every day.</p>
+
+    </footer>
+
+</body>
+
+</html>

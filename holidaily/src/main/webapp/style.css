@@ -372,76 +372,7 @@ button, input {
     font-size: 0.8rem !important;
 }
 
-/* Smaller Screens */
 
-@media (max-width: 900px) {
-    .puzzle-layout {
-        grid-template-columns: 150px minmax(0, 600px);
-    }
-
-    .layout-space {
-        display: none;
-    }
-}
-
-@media (max-width: 650px) {
-    .navbar {
-        padding: 18px 5%;
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .navbar nav {
-        gap: 20px;
-    }
-
-    .puzzle-page {
-        padding: 35px 5% 55px;
-    }
-
-    .puzzle-intro h1 {
-        font-size: 2.2rem;
-    }
-
-    .puzzle-layout {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-    }
-
-    .holiday-card {
-        width: 180px;
-        margin: 0 auto 10px;
-    }
-
-    .puzzle-section {
-        max-width: 600px;
-    }
-
-    .puzzle-card {
-        padding: 25px 12px;
-    }
-
-    .section-heading {
-        align-items: flex-start;
-    }
-
-    .letter-box,
-    .answer-row input {
-        width: 48px;
-        height: 48px;
-        font-size: 1.4rem;
-    }
-
-    .word-row {
-        gap: 5px;
-    }
-
-    .puzzle-footer {
-        flex-direction: column;
-        text-align: center;
-    }
-}
 
 /* Add Puzzle Popup */
 
@@ -638,3 +569,175 @@ button, input {
         animation: none;
     }
 }
+
+/* Login and Registration Page*/
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.login-page .puzzle-page {
+    flex: 1;
+}
+
+
+/* Authentication Layout */
+
+.auth-layout {
+    width: 100%;
+    max-width: 460px;
+    margin: 0 auto;
+}
+
+
+/* Login and Registration Tabs */
+
+.auth-tabs {
+    display: flex;
+    border-bottom: 1px solid #ededf2;
+    margin-bottom: 25px;
+}
+
+.auth-tab {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background-color: transparent;
+    color: #777b91;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.auth-tab:hover {
+    color: #343a70;
+}
+
+.auth-tab.active {
+    color: #343a70;
+    border-bottom-color: #343a70;
+}
+
+
+/* Authentication Forms */
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.auth-form[hidden] {
+    display: none;
+}
+
+.auth-form .puzzle-directions {
+    margin-bottom: 5px;
+}
+
+
+/* Input Fields */
+
+.auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.auth-field label {
+    color: #555a78;
+    font-weight: bold;
+}
+
+.auth-field input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #c9cad5;
+    border-radius: 5px;
+    background-color: white;
+    color: #292d45;
+}
+
+.auth-field input:focus {
+    outline: none;
+    border-color: #7479b5;
+    box-shadow: 0 0 0 3px rgba(116, 121, 181, 0.15);
+}
+
+.auth-field input::placeholder {
+    color: #85889b;
+}
+
+.auth-field small {
+    color: #777b91;
+    font-size: 0.8rem;
+}
+
+
+/* Authentication Buttons */
+
+.auth-form .primary-button {
+    width: 100%;
+    margin-top: 8px;
+}
+
+
+/* Switch Between Login and Register */
+
+.auth-switch {
+    text-align: center;
+    color: #777b91;
+    font-size: 0.9rem;
+    margin-top: 5px;
+}
+
+.auth-switch .reset-button {
+    display: inline;
+    margin: 0 0 0 4px;
+    font-size: inherit;
+}
+
+
+/* Authentication Messages */
+
+.auth-message {
+    margin-top: 18px;
+    text-align: center;
+    color: #555a78;
+    font-weight: bold;
+}
+
+.auth-message:empty {
+    display: none;
+}
+
+.auth-message.success {
+    color: #38866a;
+    font-size: 1.1rem;
+}
+
+.auth-message.error {
+    color: #b34b4b;
+}
+
+
+/* Authentication Card Footer */
+
+.auth-footer {
+    justify-content: center;
+}
+
+.auth-footer a {
+    color: #7479b5;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.auth-footer a:hover {
+    color: #343a70;
+    text-decoration: underline;
+}
+
+
+

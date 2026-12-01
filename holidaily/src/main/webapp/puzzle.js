@@ -348,6 +348,77 @@ if (resetButton && answerRows) {
 
 
 /* =========================================================
+   USER AUTHENTICATION
+========================================================= */
+
+const loginRequiredContainer =
+    document.getElementById("login-required-container");
+
+const loginRequiredCancel =
+    document.getElementById("login-required-cancel");
+
+const loginRequiredMessage =
+    document.getElementById("login-required-message");
+
+const loginRequiredTitle =
+    document.getElementById("login-required-title");
+
+const loginRequiredLink =
+    document.getElementById("login-required-link");
+
+
+// Check whether the user has an active session
+async function checkLoginStatus() {
+
+    const response = await fetch("api/session", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store"
+    });
+
+    if (!response.ok) {
+        throw new Error("Unable to verify login status.");
+    }
+
+    const result = await response.json();
+
+    return result.authenticated === true;
+}
+
+
+// Display authentication popup
+function showLoginRequired(
+    title = "Login Required",
+    message = "You need to log in before adding a puzzle.",
+    showLogin = true
+) {
+
+    loginRequiredTitle.textContent = title;
+    loginRequiredMessage.textContent = message;
+
+    loginRequiredLink.hidden = !showLogin;
+
+    loginRequiredContainer.hidden = false;
+
+    loginRequiredCancel.focus();
+}
+
+
+// Close authentication popup
+function closeLoginRequired() {
+
+    loginRequiredContainer.hidden = true;
+
+    addPuzzleButton.focus();
+}
+
+
+// Cancel button
+loginRequiredCancel.addEventListener("click", closeLoginRequired);
+
+
+
+/* =========================================================
    ADD PUZZLE POPUP
 ========================================================= */
 
@@ -362,8 +433,7 @@ if (addPuzzleButton && addPuzzleContainer) {
             addPuzzleMessage.textContent = "";
         }
     });
-}
-
+} 
 
 // Close the popup.
 if (cancelPuzzleButton && addPuzzleContainer) {
