@@ -139,13 +139,6 @@
                 const end = document.getElementById("end")
                     .value.trim().toUpperCase();
 
-                if (!confirm(
-                        "Validate and save " + start
-                        + " to " + end + "?")) {
-
-                    return;
-                }
-
                 runAgent({
                     goal: "Validate and submit a puzzle.",
                     submitPuzzle: true,

@@ -739,5 +739,33 @@ button, input {
     text-decoration: underline;
 }
 
+.login-required-form {
+    width: 100%;
+    max-width: 420px;
+    padding: 30px;
+    background-color: white;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    text-align: center;
+}
 
+.login-required-form a {
+    text-decoration: none;
+}
+
+#login-required-container[hidden],
+#login-required-link[hidden] {
+    display: none !important;
+}
+
+#close-puzzle[hidden] {
+    display: none !important;
+}
+
+#close-puzzle {
+    width: 100%;
+    margin-top: 10px;
+}
 

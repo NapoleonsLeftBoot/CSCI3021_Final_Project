@@ -414,118 +414,389 @@ function closeLoginRequired() {
 
 
 // Cancel button
-loginRequiredCancel.addEventListener("click", closeLoginRequired);
-
-
+if (loginRequiredCancel) {
+    loginRequiredCancel.addEventListener(
+        "click", closeLoginRequired
+    );
+}
 
 /* =========================================================
    ADD PUZZLE POPUP
 ========================================================= */
 
-// Open the Add Puzzle popup.
-if (addPuzzleButton && addPuzzleContainer) {
+const puzzleStartInput =
+    document.getElementById("puzzle-start");
 
-    addPuzzleButton.addEventListener("click", function() {
+const puzzleGoalInput =
+    document.getElementById("puzzle-goal");
+
+const puzzleTheme =
+    document.getElementById("puzzle-theme");
+
+const submitPuzzleButton =
+    document.getElementById("submit-puzzle");
+
+const agentLoading =
+    document.getElementById("agent-loading");
+
+const agentResults =
+    document.getElementById("agent-results");
+
+const agentChecks =
+    document.getElementById("agent-checks");
+
+const puzzleDetails =
+    document.getElementById("puzzle-details");
+	
+const closePuzzleButton =
+    document.getElementById("close-puzzle");
+
+let agentRunning = false;
+
+
+// Only allow uppercase letters in puzzle inputs.
+[puzzleStartInput, puzzleGoalInput].forEach(input => {
+
+    input.addEventListener("input", function() {
+
+        input.value = input.value
+            .replace(/[^a-zA-Z]/g, "")
+            .toUpperCase()
+            .slice(0, 5);
+    });
+});
+
+
+// Clear results from the previous submission.
+function clearAgentResults() {
+    addPuzzleMessage.textContent = "";
+    agentChecks.textContent = "";
+
+    agentResults.hidden = true;
+    puzzleDetails.hidden = true;
+    closePuzzleButton.hidden = true;
+}
+
+
+// Retrieve the upcoming holiday using the AI agent.
+async function loadUpcomingHoliday() {
+
+    puzzleTheme.textContent = "Loading...";
+
+    try {
+
+        const result =
+            await HoliDailyAgent.getUpcomingTheme();
+
+        const theme = HoliDailyAgent.getToolResult(
+            result,
+            "getUpcomingTheme"
+        );
+
+        if (theme && theme.result) {
+
+            puzzleTheme.textContent = theme.themeName;
+
+        } else {
+
+            puzzleTheme.textContent = "Unavailable";
+        }
+
+    } catch (error) {
+
+        puzzleTheme.textContent = "Unavailable";
+
+        addPuzzleMessage.textContent = error.message;
+        addPuzzleMessage.style.color = "#b34b4b";
+    }
+}
+
+
+// Open the Add Puzzle popup.
+addPuzzleButton.addEventListener("click", async function() {
+    try {
+        const authenticated = await checkLoginStatus();
+        if (!authenticated) {
+            showLoginRequired();
+            return;
+        }
 
         addPuzzleContainer.hidden = false;
+        clearAgentResults();
+        loadUpcomingHoliday();
+        puzzleStartInput.focus();
 
-        if (addPuzzleMessage) {
-            addPuzzleMessage.textContent = "";
-        }
-    });
-} 
+    } catch (error) {
+        showLoginRequired(
+            "Unable to Verify Login",
+            error.message,
+            false
+        );
+    }
+});
+
 
 // Close the popup.
-if (cancelPuzzleButton && addPuzzleContainer) {
+cancelPuzzleButton.addEventListener("click", function() {
 
-    cancelPuzzleButton.addEventListener("click", function() {
+    if (!agentRunning) {
+
         addPuzzleContainer.hidden = true;
-    });
+    }
+});
+
+// Close the popup after a successful submission.
+closePuzzleButton.addEventListener("click", function() {
+
+    if (!agentRunning) {
+
+        addPuzzleContainer.hidden = true;
+
+        addPuzzleForm.reset();
+
+        clearAgentResults();
+    }
+})
+
+// Close the popup when clicking outside the form.
+addPuzzleContainer.addEventListener("click", function(event) {
+
+    if (event.target === addPuzzleContainer
+            && !agentRunning) {
+
+        addPuzzleContainer.hidden = true;
+    }
+});
+
+
+// Convert tool names into readable labels.
+function getToolLabel(toolName) {
+
+    switch (toolName) {
+
+        case "dictionaryCheck":
+            return "Dictionary validation";
+
+        case "profanityCheck":
+            return "Profanity validation";
+
+        case "getUpcomingTheme":
+            return "Upcoming holiday retrieval";
+
+        case "validateTheme":
+            return "Holiday relevance";
+
+        case "puzzleVerify":
+            return "Puzzle solvability";
+
+        case "calculateSolution":
+            return "Shortest solution calculation";
+
+        case "addUserPuzzle":
+            return "Database submission";
+
+        case "calculateScore":
+            return "Score calculation";
+
+        default:
+            return toolName;
+    }
 }
 
 
-// Close popup when clicking outside the form.
-if (addPuzzleContainer) {
+// Display each tool call and its result.
+function displayAgentResults(result) {
 
-    addPuzzleContainer.addEventListener("click", function(event) {
+    agentChecks.textContent = "";
 
-        if (event.target === addPuzzleContainer) {
-            addPuzzleContainer.hidden = true;
+    if (!result.toolCalls
+            || result.toolCalls.length === 0) {
+
+        agentResults.hidden = true;
+        return;
+    }
+
+    agentResults.hidden = false;
+
+    for (const call of result.toolCalls) {
+
+        const item = document.createElement("li");
+
+        item.textContent =
+            (call.success ? "PASS: " : "FAIL: ")
+            + getToolLabel(call.toolCalled);
+
+        item.className =
+            call.success ? "agent-pass" : "agent-fail";
+
+        agentChecks.appendChild(item);
+
+        // Display the agent's holiday explanation.
+        if (call.toolCalled === "validateTheme"
+                && call.observation
+                && call.observation.reason) {
+
+            const explanation =
+                document.createElement("li");
+
+            explanation.textContent =
+                call.observation.reason;
+
+            explanation.className =
+                "agent-explanation";
+
+            agentChecks.appendChild(explanation);
         }
-    });
+    }
 }
 
 
-// Submit a new puzzle to the backend.
-if (addPuzzleForm) {
+// Display the calculated puzzle details.
+function displayPuzzleDetails(result) {
 
-    addPuzzleForm.addEventListener("submit", async function(event) {
+    const savedPuzzle = HoliDailyAgent.getToolResult(
+        result,
+        "addUserPuzzle"
+    );
 
-        event.preventDefault();
+    if (!savedPuzzle || !savedPuzzle.saved) {
 
-        if (addPuzzleMessage) {
-            addPuzzleMessage.textContent = "Submitting puzzle...";
-            addPuzzleMessage.style.color = "#333";
-        }
+        puzzleDetails.hidden = true;
+        return;
+    }
 
-        const formData = new FormData(addPuzzleForm);
+    document.getElementById("puzzle-difficulty")
+        .textContent = savedPuzzle.difficultyScore + "/100";
 
-        try {
+    document.getElementById("puzzle-minimum-steps")
+        .textContent = savedPuzzle.minimumSteps;
 
-            const response = await fetch(
-                new URL("api/tools/addpuzzle", document.baseURI),
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/x-www-form-urlencoded"
-                    },
-                    body: new URLSearchParams(formData)
-                }
-            );
+    document.getElementById("puzzle-ladder-length")
+        .textContent = savedPuzzle.ladderLength;
 
-            const result = await response.json();
-
-            if (response.ok && result.success) {
-
-                addPuzzleMessage.textContent =
-                    "Puzzle added successfully!";
-
-                addPuzzleMessage.style.color = "#38866a";
-
-            } else {
-
-                addPuzzleMessage.textContent =
-                    result.error || result.message || "Unable to add puzzle.";
-
-                addPuzzleMessage.style.color = "#b34b4b";
-            }
-
-        } catch (error) {
-
-            console.error("Add Puzzle Error:", error);
-
-            if (addPuzzleMessage) {
-                addPuzzleMessage.textContent =
-                    "Something went wrong. Check the browser console.";
-
-                addPuzzleMessage.style.color = "#b34b4b";
-            }
-        }
-    });
+    puzzleDetails.hidden = false;
 }
 
 
-/* =========================================================
-   INITIALIZE PAGE
-========================================================= */
+// Validate and submit a puzzle through the AI agent.
+addPuzzleForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    if (agentRunning) {
+
+        return;
+    }
+
+    const start = HoliDailyAgent.cleanWord(
+        puzzleStartInput.value
+    );
+
+    const end = HoliDailyAgent.cleanWord(
+        puzzleGoalInput.value
+    );
+
+    clearAgentResults();
+
+    // Check the words before contacting the agent.
+    try {
+
+        HoliDailyAgent.checkWords(start, end);
+
+    } catch (error) {
+
+        addPuzzleMessage.textContent = error.message;
+        addPuzzleMessage.style.color = "#b34b4b";
+
+        return;
+    }
+
+    // Prevent multiple submissions while the agent runs.
+    agentRunning = true;
+
+    submitPuzzleButton.disabled = true;
+    cancelPuzzleButton.disabled = true;
+    puzzleStartInput.disabled = true;
+    puzzleGoalInput.disabled = true;
+
+    submitPuzzleButton.textContent = "Validating...";
+
+    agentLoading.hidden = false;
+
+    try {
+
+        // Submit through the AI agent, not the old servlet.
+        const result =
+            await HoliDailyAgent.submitPuzzle(start, end);
+
+        displayAgentResults(result);
+
+        const theme = HoliDailyAgent.getToolResult(
+            result,
+            "getUpcomingTheme"
+        );
+
+        if (theme && theme.themeName) {
+
+            puzzleTheme.textContent = theme.themeName;
+        }
+
+        // Only report a successful save if the database
+        // insertion actually occurred.
+        if (result.puzzleSaved === true) {
+
+            addPuzzleMessage.textContent =
+                result.success
+                    ? "Puzzle added successfully!"
+                    : result.message
+                        || "Puzzle saved with a warning.";
+
+            addPuzzleMessage.style.color =
+                result.success ? "#38866a" : "#b34b4b";
+
+            displayPuzzleDetails(result);
+			closePuzzleButton.hidden = false;
+        } else {
+
+            addPuzzleMessage.textContent =
+                HoliDailyAgent.getErrorMessage(result);
+
+            addPuzzleMessage.style.color = "#b34b4b";
+        }
+
+    } catch (error) {
+
+        console.error("Agent submission error:", error);
+
+        addPuzzleMessage.textContent = error.message;
+        addPuzzleMessage.style.color = "#b34b4b";
+
+    } finally {
+
+        agentRunning = false;
+
+        submitPuzzleButton.disabled = false;
+        cancelPuzzleButton.disabled = false;
+        puzzleStartInput.disabled = false;
+        puzzleGoalInput.disabled = false;
+
+        submitPuzzleButton.textContent =
+            "Validate and Save Puzzle";
+
+        agentLoading.hidden = true;
+    }
+});
+
+
+/* Initialze page= */
 
 console.log("Puzzle.js loaded!");
 
 console.log("Add Puzzle button:", addPuzzleButton);
 console.log("Popup container:", addPuzzleContainer);
 
-// Create the first row of input boxes.
+// Create the first row of input boxes
 createAnswerRow();
 
-// Load today's holiday from the database.
+// Load today's holiday from the database
 loadHolidays();

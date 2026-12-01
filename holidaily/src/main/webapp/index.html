@@ -4,8 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HoliDaily | Daily Word Puzzle</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="puzzle.js" defer></script>
+	<link rel="stylesheet" href="style.css?v=5">
+	<script src="agent-api.js?v=5" defer></script>
+	<script src="puzzle.js?v=6" defer></script>
+	<script>
+	    if (window.location.pathname.endsWith("/")) {
+	        window.location.replace(
+	            "index.html" + window.location.search
+	            + window.location.hash
+	        );
+	    }
+	</script>
 </head>
 <body>
 
@@ -108,44 +117,100 @@
                     <button type="button" id="add-puzzle" class="button primary-button">
                         Add Puzzle
                     </button>
-                    
 
                     <!-- Add Puzzle Form -->
-                    <div id="add-puzzle-container" class="add-puzzle-container" hidden>
-
-                        <form id="add-puzzle-form">
-
-                            <h3>Create a New Puzzle</h3>
-
-                            <label for="puzzle-start">Start Word</label>
-                            <input type="text" id="puzzle-start" name="start"
-                                   value="GHOST" maxlength="5" required>
-
-                            <label for="puzzle-goal">Goal Word</label>
-                            <input type="text" id="puzzle-goal" name="goal"
-                                   value="CANDY" maxlength="5" required>
-
-                            <label for="puzzle-theme">Theme</label>
-                            <input type="text" id="puzzle-theme" name="theme"
-                                   value="Halloween" required>
-
-                            <label for="puzzle-steps">Number of Steps</label>
-                            <input type="number" id="puzzle-steps" name="steps"
-                                   value="5" min="1" required>
-
-                            <button type="submit" class="button primary-button">
-                                Submit Puzzle
-                            </button>
-
-                            <button type="button" id="cancel-puzzle" class="reset-button">
-                                Cancel
-                            </button>
-
-                            <p id="add-puzzle-message" aria-live="polite"></p>
-
-                        </form>
-
-                    </div>
+					<div id="add-puzzle-container"
+					     class="add-puzzle-container" hidden>
+					
+					    <form id="add-puzzle-form">
+					
+					        <h3>Create a New Puzzle</h3>
+					
+					        <div class="agent-theme">
+					            <strong>Upcoming Holiday:</strong>
+					            <span id="puzzle-theme">Loading...</span>
+					        </div>
+					
+					        <p class="agent-description">
+					            Enter two five-letter words related to the
+					            upcoming holiday. The AI agent will validate
+					            the puzzle and calculate its difficulty.
+					        </p>
+					
+					        <label for="puzzle-start">Start Word</label>
+					
+					        <input type="text"
+					               id="puzzle-start"
+					               name="start"
+					               placeholder="Starting word"
+					               minlength="5"
+					               maxlength="5"
+					               pattern="[A-Za-z]{5}"
+					               autocomplete="off"
+					               required>
+					
+					        <label for="puzzle-goal">Goal Word</label>
+					
+					        <input type="text"
+					               id="puzzle-goal"
+					               name="goal"
+					               placeholder="Ending word"
+					               minlength="5"
+					               maxlength="5"
+					               pattern="[A-Za-z]{5}"
+					               autocomplete="off"
+					               required>
+					
+					        <button type="submit"
+					                id="submit-puzzle"
+					                class="button primary-button">
+					            Validate and Save Puzzle
+					        </button>
+					
+					        <button type="button"
+					                id="cancel-puzzle"
+					                class="reset-button">
+					            Cancel
+					        </button>
+					
+					        <div id="agent-loading" hidden>
+					            <div class="agent-spinner"></div>
+					            <p>AI agent is validating your puzzle...</p>
+					            <p>This may take a moment.</p>
+					        </div>
+					
+					        <div id="agent-results" hidden>
+					            <h4>AI Validation Results</h4>
+					            <ul id="agent-checks"></ul>
+					        </div>
+					
+					        <div id="puzzle-details" hidden>
+					
+					            <h4>Puzzle Details</h4>
+					            <p>
+					                Difficulty:
+					                <strong id="puzzle-difficulty"></strong>
+					            </p>
+					            <p>
+					                Minimum Steps:
+					                <strong id="puzzle-minimum-steps"></strong>
+					            </p>
+					            <p>
+					                Ladder Length:
+					                <strong id="puzzle-ladder-length"></strong>
+					            </p>
+					        </div>
+					        <p id="add-puzzle-message"
+					           aria-live="polite"></p>
+					           <button type="button"
+						        id="close-puzzle"
+        						class="button primary-button"
+        						hidden>
+    							Close
+							</button>
+					    </form>
+					
+					</div>
 
                 </div>
 
@@ -161,6 +226,28 @@
         <a href="index.html" class="footer-logo">HoliDaily</a>
         <p>One holiday. One puzzle. A new challenge every day.</p>
     </footer>
-
+    
+	<!-- Login Required Popup -->
+	<div id="login-required-container"
+	     class="add-puzzle-container" hidden>
+	    <div id="add-puzzle-form">
+	        <h3 id="login-required-title">
+	            Login Required
+	        </h3>
+	        <p id="login-required-message">
+	            You need to log in before adding a puzzle.
+	        </p>
+	        <a href="login.html"
+	           id="login-required-link"
+	           class="button primary-button">
+	            Log In
+	        </a>
+	        <button type="button"
+	                id="login-required-cancel"
+	                class="reset-button">
+	            Cancel
+	        </button>
+	    </div>
+	</div>
 </body>
 </html>
