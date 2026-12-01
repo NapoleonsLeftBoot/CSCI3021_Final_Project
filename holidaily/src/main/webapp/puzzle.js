@@ -1,5 +1,8 @@
-const startWord = "CROWN";
-const goalWord = "DROPS";
+let startWord = "";
+let goalWord = "";
+
+let currentPuzzle = null;
+let puzzleLoaded = false;
 
 const form = document.getElementById("ladder-form");
 const answerRows = document.getElementById("answer-rows");
@@ -25,7 +28,82 @@ let currentRow = 0;
 let attempts = 0;
 let gameComplete = false;
 
+// Load daily puzzle
+// Retrieve today's puzzle from the database.
+async function loadDailyPuzzle() {
+    puzzleLoaded = false;
+    submitButton.disabled = true;
+    resetButton.disabled = true;
+    showMessage("Loading today's puzzle...");
+    try {
 
+        const response = await fetch("api/daily-puzzle", {
+            method: "GET",
+            cache: "no-store"
+        });
+
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.puzzle) {
+            throw new Error(
+                result.error || "Unable to load daily puzzle."
+            );
+        }
+        currentPuzzle = result.puzzle;
+        startWord = currentPuzzle.start.toUpperCase();
+        goalWord = currentPuzzle.goal.toUpperCase();
+
+        // Make sure both words are valid 
+        if (!/^[A-Z]{5}$/.test(startWord)
+                || !/^[A-Z]{5}$/.test(goalWord)
+                || startWord === goalWord) {
+            throw new Error("Invalid puzzle received.");
+        }
+
+        // Get the starting and ending letter boxes
+        const startBoxes =
+            document.querySelectorAll(".start-letter");
+        const goalBoxes =
+            document.querySelectorAll(".goal-letter");
+
+        // Show the puzzle words
+        for (let i = 0; i < 5; i++) {
+            startBoxes[i].textContent = startWord[i];
+            goalBoxes[i].textContent = goalWord[i];
+        }
+
+        // Update accessibility labels
+        document.getElementById("start-word-row")
+            .setAttribute(
+                "aria-label",
+                "Starting word: " + startWord
+            );
+        document.getElementById("goal-word-row")
+            .setAttribute(
+                "aria-label",
+                "Destination word: " + goalWord
+            );
+
+        // Initialize the game
+        currentRow = 0;
+        attempts = 0;
+        gameComplete = false;
+        answerRows.innerHTML = "";
+
+        updateAttempts();
+        createAnswerRow();
+
+        puzzleLoaded = true;
+        submitButton.disabled = false;
+        resetButton.disabled = false;
+        submitButton.textContent = "Submit Word";
+
+        showMessage("Enter your first word to begin!");
+        console.log("Daily puzzle loaded:", currentPuzzle);
+    } catch (error) {
+        console.error("Daily puzzle loading error:", error);
+        showMessage(error.message, "error");
+    }
+}
 
 // Load today's holiday from the database.
 async function loadHolidays() {
@@ -240,23 +318,16 @@ function createAnswerRow() {
 ========================================================= */
 
 if (form && answerRows && submitButton) {
-
     form.addEventListener("submit", function(event) {
-
         event.preventDefault();
-
-        if (gameComplete) {
-            return;
-        }
-
+		if (!puzzleLoaded || gameComplete) {
+		    return;
+		}
         const row = answerRows.children[currentRow];
-
         if (!row) {
             return;
         }
-
         const word = getRowWord(row);
-
         if (!isRowComplete(row)) {
             showMessage("Please fill in all five letters.", "error");
             return;
@@ -264,24 +335,18 @@ if (form && answerRows && submitButton) {
 
         attempts++;
         updateAttempts();
-
         let previousWord = startWord;
-
         if (currentRow > 0) {
             previousWord = getRowWord(
                 answerRows.children[currentRow - 1]
             );
         }
-
         if (!changesOneLetter(previousWord, word)) {
-
             row.classList.add("incorrect");
-
             showMessage(
                 "You must change exactly one letter from the previous word.",
                 "error"
             );
-
             return;
         }
 
@@ -318,7 +383,6 @@ if (form && answerRows && submitButton) {
     });
 }
 
-
 /* =========================================================
    RESET PUZZLE
 ========================================================= */
@@ -326,6 +390,11 @@ if (form && answerRows && submitButton) {
 if (resetButton && answerRows) {
 
     resetButton.addEventListener("click", function() {
+
+        // Do not reset until the puzzle has loaded.
+        if (!puzzleLoaded) {
+            return;
+        }
 
         currentRow = 0;
         attempts = 0;
@@ -345,7 +414,6 @@ if (resetButton && answerRows) {
         createAnswerRow();
     });
 }
-
 
 /* =========================================================
    USER AUTHENTICATION
@@ -795,8 +863,8 @@ console.log("Puzzle.js loaded!");
 console.log("Add Puzzle button:", addPuzzleButton);
 console.log("Popup container:", addPuzzleContainer);
 
-// Create the first row of input boxes
-createAnswerRow();
+// Load today's puzzle from the database.
+loadDailyPuzzle();
 
-// Load today's holiday from the database
+// Load today's holiday from the database.
 loadHolidays();

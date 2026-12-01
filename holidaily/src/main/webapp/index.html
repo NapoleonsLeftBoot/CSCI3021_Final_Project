@@ -6,7 +6,7 @@
     <title>HoliDaily | Daily Word Puzzle</title>
 	<link rel="stylesheet" href="style.css?v=5">
 	<script src="agent-api.js?v=5" defer></script>
-	<script src="puzzle.js?v=6" defer></script>
+	<script src="puzzle.js?v=9" defer></script>
 	<script>
 	    if (window.location.pathname.endsWith("/")) {
 	        window.location.replace(
@@ -73,31 +73,33 @@
 
                     <div class="word-ladder">
 
-                        <div class="word-row fixed-row" aria-label="Starting word: CROWN">
-                            <div class="letter-box start-letter">C</div>
-                            <div class="letter-box start-letter">R</div>
-                            <div class="letter-box start-letter">O</div>
-                            <div class="letter-box start-letter">W</div>
-                            <div class="letter-box start-letter">N</div>
-                        </div>
+                        <div class="word-row fixed-row"
+						     id="start-word-row"
+						     aria-label="Starting word">
+						    <div class="letter-box start-letter">-</div>
+						    <div class="letter-box start-letter">-</div>
+						    <div class="letter-box start-letter">-</div>
+						    <div class="letter-box start-letter">-</div>
+						    <div class="letter-box start-letter">-</div>
+						</div>
 
                         <form id="ladder-form" autocomplete="off">
-
                             <div id="answer-rows"></div>
-
                             <button type="submit" id="submit-word" class="button primary-button">
                                 Submit Word
                             </button>
 
                         </form>
-
-                        <div class="word-row fixed-row" aria-label="Destination word: DROPS">
-                            <div class="letter-box goal-letter">D</div>
-                            <div class="letter-box goal-letter">R</div>
-                            <div class="letter-box goal-letter">O</div>
-                            <div class="letter-box goal-letter">P</div>
-                            <div class="letter-box goal-letter">S</div>
-                        </div>
+						<div class="word-row fixed-row"
+						     id="goal-word-row"
+						     aria-label="Destination word">
+						
+						    <div class="letter-box goal-letter">-</div>
+						    <div class="letter-box goal-letter">-</div>
+						    <div class="letter-box goal-letter">-</div>
+						    <div class="letter-box goal-letter">-</div>
+						    <div class="letter-box goal-letter">-</div>
+						</div>
 
                     </div>
 
@@ -209,15 +211,10 @@
     							Close
 							</button>
 					    </form>
-					
 					</div>
-
                 </div>
-
             </section>
-
             <div class="layout-space"></div>
-
         </section>
 
     </main>

@@ -1,5 +1,6 @@
 package com.mycompany.holidaily.dao;
 
+import com.google.gson.JsonObject;
 import com.mycompany.holidaily.model.Puzzle;
 import com.mycompany.holidaily.util.DBUtil;
 import java.sql.Connection;
@@ -111,6 +112,55 @@ public class PuzzleDAO {
             }
         }
 
+        return null;
+    }
+ // Retrieves a random puzzle matching the upcoming holiday.
+    public JsonObject findRandomThemedPuzzle() throws SQLException {
+        Integer themeId = findUpcomingThemeId();
+        if (themeId == null) {
+            return null;
+        }
+        String sql =
+                "SELECT p.id, "
+                + "sw.word AS start_word, "
+                + "ew.word AS goal_word, "
+                + "t.name AS theme_name, "
+                + "p.theme_id, "
+                + "p.difficulty_score, "
+                + "p.ladder_length "
+                + "FROM puzzles p "
+                + "JOIN words sw ON p.start_word_id = sw.id "
+                + "JOIN words ew ON p.end_word_id = ew.id "
+                + "JOIN themes t ON p.theme_id = t.id "
+                + "WHERE p.theme_id = ? "
+                + "ORDER BY RAND() LIMIT 1";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, themeId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    JsonObject puzzle = new JsonObject();
+                    puzzle.addProperty(
+                            "puzzleId", rs.getInt("id"));
+                    puzzle.addProperty(
+                            "start", rs.getString("start_word"));
+                    puzzle.addProperty(
+                            "goal", rs.getString("goal_word"));
+                    puzzle.addProperty(
+                            "themeId", rs.getInt("theme_id"));
+                    puzzle.addProperty(
+                            "themeName", rs.getString("theme_name"));
+                    puzzle.addProperty(
+                            "difficultyScore",
+                            rs.getInt("difficulty_score"));
+                    puzzle.addProperty(
+                            "ladderLength",
+                            rs.getInt("ladder_length"));
+                    return puzzle;
+                }
+            }
+        }
         return null;
     }
 }
