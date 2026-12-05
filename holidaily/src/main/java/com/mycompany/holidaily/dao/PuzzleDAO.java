@@ -2,6 +2,7 @@ package com.mycompany.holidaily.dao;
 
 import com.google.gson.JsonObject;
 import com.mycompany.holidaily.model.Puzzle;
+import com.mycompany.holidaily.model.Theme;
 import com.mycompany.holidaily.util.DBUtil;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -9,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.time.LocalDate;
 
 public class PuzzleDAO {
 
@@ -42,8 +44,7 @@ public class PuzzleDAO {
         String sql = "INSERT INTO puzzles "
                 + "(start_word_id, end_word_id, theme_id, user_id, difficulty_score, ladder_length) "
                 + "VALUES (?, ?, ?, ?, ?, ?)";
-        try (Connection conn = DBUtil.getConnection(); 
-            PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, p.getStartWordId());
             ps.setInt(2, p.getEndWordId());
             ps.setInt(3, p.getThemeId());
@@ -63,7 +64,7 @@ public class PuzzleDAO {
             }
         }
     }
- 
+
     private Integer findId(String sql, String value) throws SQLException {
         try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, value);
@@ -76,25 +77,22 @@ public class PuzzleDAO {
             }
         }
     }
-   
+
     // Finds ID of the next holiday
     public Integer findUpcomingThemeId() throws SQLException {
-        String sql = "SELECT id FROM themes "
-                + "WHERE holiday_date >= CURDATE() "
-                + "ORDER BY holiday_date ASC, id ASC LIMIT 1";
+        ThemeDAO themeDao = new ThemeDAO();
+        LocalDate today = LocalDate.now();
 
-        try (Connection conn = DBUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        Theme upcomingTheme = themeDao.findThemeForDate(today);
 
-            if (rs.next()) {
-                return rs.getInt("id");
-            }
+        if (upcomingTheme == null) {
+            return null;
         }
 
-        return null;
+        return upcomingTheme.getId();
     }
-    
+
+
  // Finds the name using the ID
     public String findThemeName(int themeId) throws SQLException {
         String sql = "SELECT name FROM themes WHERE id = ?";

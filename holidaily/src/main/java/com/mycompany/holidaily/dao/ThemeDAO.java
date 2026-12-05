@@ -44,4 +44,12 @@ public class ThemeDAO {
             }
         }
     }
+
+    public Theme findThemeForDate(java.time.LocalDate day) throws SQLException {
+        List<Theme> onDay = findByMonthDay(day.getMonthValue(), day.getDayOfMonth());
+        if (!onDay.isEmpty()) {
+            return onDay.get(0);
+        }
+        return findRandomForDate(day);
+    }
 }
