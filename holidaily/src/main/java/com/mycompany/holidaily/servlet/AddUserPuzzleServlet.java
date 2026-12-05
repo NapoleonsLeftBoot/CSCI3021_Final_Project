@@ -1,5 +1,6 @@
 package com.mycompany.holidaily.servlet;
 
+
 import com.mycompany.holidaily.dao.PuzzleDAO;
 import com.mycompany.holidaily.model.Puzzle;
 import java.io.IOException;
